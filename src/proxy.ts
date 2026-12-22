@@ -28,6 +28,14 @@ import {
 
 const FULL_SEGMENT_CACHE_EXTS = new Set(["ts", "m4s", "aac", "vtt", "webm"]);
 
+function getFlixcloudHeaders(headers: Headers, headersParam: string | undefined): string | undefined {
+    if (headersParam) return headersParam;
+    const isFlixcloud = headers.get("isflixcloud");
+    const payload = headers.get("w_payload");
+    if (!isFlixcloud || !payload) return undefined;
+    return JSON.stringify({ isflixcloud: isFlixcloud, w_payload: payload });
+}
+
 function setResponseHeader(headers: Record<string, string>, name: string, value: string) {
     delete headers[name.toLowerCase()];
     delete headers[name];
@@ -170,6 +178,7 @@ export function registerProxy(app: Hono) {
                 }
             } catch { /* ignore */ }
         }
+        const flixcloudHeaders = getFlixcloudHeaders(clientHeaders, headersParam);
 
         // Set cookie for relative redirection recovery (only needed for manifest/html responses, skip segments)
         const pathname = targetUrl.pathname;
@@ -243,7 +252,7 @@ export function registerProxy(app: Hono) {
             const location = upstream.headers.get("location");
             if (location) {
                 const resolvedLocation = resolveUrl(location, targetUrl);
-                const q = buildProxyQuery(resolvedLocation, debugEnabled, XOR_KEY ? encryptUrl : undefined, c.req.query("headers"));
+                const q = buildProxyQuery(resolvedLocation, debugEnabled, XOR_KEY ? encryptUrl : undefined, flixcloudHeaders);
                 return c.redirect(`/?${q}`, upstream.status as any);
             }
         }
@@ -296,7 +305,7 @@ export function registerProxy(app: Hono) {
                         if (end === -1) end = len;
                         const lineEnd = end > start && textBody[end - 1] === "\r" ? end - 1 : end;
                         if (rewritten.length > 0) rewritten += "\n";
-                        rewritten += processM3u8Line(textBody.slice(start, lineEnd), targetUrl, debugEnabled, XOR_KEY ? encryptUrl : undefined, c.req.query("headers"));
+                        rewritten += processM3u8Line(textBody.slice(start, lineEnd), targetUrl, debugEnabled, XOR_KEY ? encryptUrl : undefined, flixcloudHeaders);
                         start = end + 1;
                     }
 
