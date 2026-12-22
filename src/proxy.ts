@@ -170,11 +170,8 @@ export function registerProxy(app: Hono) {
         if (headersParam) {
             try {
                 const parsed = JSON.parse(headersParam);
-                const isFlixcloudRequest = String(parsed?.isflixcloud ?? "").toLowerCase() === "true";
                 for (const [k, v] of Object.entries(parsed)) {
                     const key = k.toLowerCase();
-                    // FlixCloud segment hosts require the embed site's Origin/Referer.
-                    if ((key === "origin" || key === "referer") && !isFlixcloudRequest) continue;
                     upstreamHeaders[key] = String(v);
                 }
             } catch { /* ignore */ }
