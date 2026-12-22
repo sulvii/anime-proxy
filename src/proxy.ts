@@ -274,10 +274,12 @@ export function registerProxy(app: Hono) {
                     return c.body(null, upstream.status as ContentfulStatusCode, responseHeaders);
                 }
 
-                // FlixCloud marks encrypted playlist responses and provides the
-                // per-playlist WASM payload in response headers.
-                const isFlixcloud = upstream.headers.get("isflixcloud")?.toLowerCase() === "true";
-                const wasmPayload = upstream.headers.get("w_payload");
+                // FlixCloud metadata is supplied by the caller as request headers
+                // (including through the `headers` query parameter). Some origins
+                // may echo it back, so prefer echoed values when available.
+                const isFlixcloud = (upstream.headers.get("isflixcloud") ?? upstreamHeaders["isflixcloud"] ?? "")
+                    .trim().toLowerCase() === "true";
+                const wasmPayload = upstream.headers.get("w_payload") ?? upstreamHeaders["w_payload"];
                 if (isFlixcloud && wasmPayload) {
                     textBody = await decryptFlixcloudM3U8Playlist(wasmPayload, textBody);
                 }
