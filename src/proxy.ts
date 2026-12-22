@@ -243,7 +243,7 @@ export function registerProxy(app: Hono) {
             const location = upstream.headers.get("location");
             if (location) {
                 const resolvedLocation = resolveUrl(location, targetUrl);
-                const q = buildProxyQuery(resolvedLocation, debugEnabled, XOR_KEY ? encryptUrl : undefined);
+                const q = buildProxyQuery(resolvedLocation, debugEnabled, XOR_KEY ? encryptUrl : undefined, c.req.query("headers"));
                 return c.redirect(`/?${q}`, upstream.status as any);
             }
         }
@@ -296,7 +296,7 @@ export function registerProxy(app: Hono) {
                         if (end === -1) end = len;
                         const lineEnd = end > start && textBody[end - 1] === "\r" ? end - 1 : end;
                         if (rewritten.length > 0) rewritten += "\n";
-                        rewritten += processM3u8Line(textBody.slice(start, lineEnd), targetUrl, debugEnabled, XOR_KEY ? encryptUrl : undefined);
+                        rewritten += processM3u8Line(textBody.slice(start, lineEnd), targetUrl, debugEnabled, XOR_KEY ? encryptUrl : undefined, c.req.query("headers"));
                         start = end + 1;
                     }
 
