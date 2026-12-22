@@ -15,6 +15,7 @@ import {
 } from "./constants.js";
 import { generateHeadersOriginal } from "./headers.js";
 import { buildProxyQuery, extractManifestDebug, processM3u8Line, resolveUrl } from "./processor.js";
+import { decryptFlixcloudM3U8Playlist } from "./flixcloud.js";
 import { encryptUrl, decryptUrl, XOR_KEY } from "./crypto.js";
 import { handleDashboard, formatUptime } from "./dashboard.js";
 import { START_TIME, getRequestCount, getAvgLatency } from "./metrics.js";
@@ -268,9 +269,17 @@ export function registerProxy(app: Hono) {
 
         if (isM3u8) {
             try {
-                const textBody = await upstream.text();
+                let textBody = await upstream.text();
                 if (!textBody) {
                     return c.body(null, upstream.status as ContentfulStatusCode, responseHeaders);
+                }
+
+                // FlixCloud marks encrypted playlist responses and provides the
+                // per-playlist WASM payload in response headers.
+                const isFlixcloud = upstream.headers.get("isflixcloud")?.toLowerCase() === "true";
+                const wasmPayload = upstream.headers.get("w_payload");
+                if (isFlixcloud && wasmPayload) {
+                    textBody = await decryptFlixcloudM3U8Playlist(wasmPayload, textBody);
                 }
 
                 if (textBody.trimStart().startsWith("#EXTM3U")) {
